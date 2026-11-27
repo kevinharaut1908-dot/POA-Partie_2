@@ -7,5 +7,18 @@ Des robots circulent sur une grille n × n sous différentes lois sociales (cour
 - **Langage :** Python 3.10 ou plus
 - **Dépendances :** aucune (bibliothèque standard uniquement)
 
-Les commandes pour relancer chaque simulation seront ajoutées au fil du travail.
+## Lancer
+
+Depuis ce dossier (`Partie 2/`) :
+
+```
+python3 main.py --seed 67      # affiche la grille de départ et la destination de chaque robot
+```
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `--n` | 10 | taille de la grille (n × n) |
+| `--robots` | 10 | nombre de robots |
+| `--seed` | 67 | graine aléatoire |
+
 Le journal de bord est dans [`JOURNAL.md`](JOURNAL.md).
