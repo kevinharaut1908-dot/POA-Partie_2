@@ -260,3 +260,83 @@ tient en une phrase, il ne fait pas de miracle mais il ne s'effondre pas plus
 que l'autre, et surtout il ne cache pas le vrai coût de l'absence de loi. Le
 fait qu'un robot s'éloigne parfois de son but, c'est justement une partie de ce
 coût, et je le mesurerai avec le détour au petit pas suivant.
+
+#### 3. Mesurer — commit `feat: mesures sur une simulation complète (--pas)`
+
+Jusqu'ici, je regardais les robots bouger pas à pas. Pour comparer des lois, il
+me faut des chiffres. J'ai donc ajouté une option qui fait tourner la simulation
+d'une traite et qui affiche, à la fin, ce que demande le sujet : le nombre de
+conflits, le nombre de destinations atteintes et le nombre moyen de pas par
+trajet. J'y ai ajouté deux mesures à moi.
+
+La première, c'est la longueur moyenne du plus court chemin des trajets
+terminés : c'est ce qu'un robot seul au monde aurait mis. La seconde, c'est le
+**détour** : le nombre total de pas faits, divisé par le total des plus courts
+chemins. Un détour de 1, c'est un robot qui n'a jamais perdu un pas ; un détour
+de 2, c'est un robot qui a mis deux fois plus longtemps que nécessaire. Je
+pense que c'est cette mesure qui parlera le mieux quand il faudra dire combien
+coûte le serpent.
+
+```
+python3 main.py --seed 67 --pas 1000
+```
+
+```
+sans loi — grille 10 x 10, 10 robots, 1000 pas, graine 67
+
+Conflits                : 657
+Blocages                : 114
+Destinations atteintes  : 1106
+Pas moyen par trajet    : 9.0
+Plus court chemin moyen : 6.7
+Détour                  : 1.34  (pas faits / plus court chemin)
+```
+
+Avec 10 robots, sans loi, un trajet prend en moyenne 9 pas au lieu des 6,7
+qu'il faudrait si le robot était seul : un tiers de temps perdu en conflits,
+en attentes et en pas de côté. Ce n'est pas énorme, mais ce n'est pas rien non
+plus.
+
+Par curiosité, j'ai lancé la même chose en remplissant la grille petit à petit
+(`--robots 30`, `50`, `70`, `90`) :
+
+| Robots | Conflits | Destinations atteintes | Pas moyen par trajet | Détour |
+|---|---|---|---|---|
+| 10 | 657 | 1106 | 9,0 | 1,34 |
+| 30 | 4697 | 1485 | 19,7 | 3,01 |
+| 50 | 8893 | 828 | 57,2 | 8,78 |
+| 70 | 11611 | 411 | 138,0 | 21,07 |
+| 90 | 8292 | 110 | 291,5 | 55,28 |
+
+Le détour explose : avec 90 robots, un trajet prend 55 fois plus de temps que
+nécessaire. Le nombre de destinations atteintes, lui, monte d'abord (plus de
+robots, donc plus de livraisons) puis s'effondre à partir de 50 robots, quand
+les embouteillages prennent le dessus. Et les conflits baissent même entre 70
+et 90 robots, ce qui m'a surpris au début : en fait, sur une grille presque
+pleine, les robots n'ont plus de case libre où aller, donc ils ne se disputent
+même plus rien, ils attendent.
+
+**Un piège dans mes mesures.** En lançant la version `--strict`, je suis tombé
+sur un chiffre bizarre :
+
+```
+python3 main.py --seed 67 --pas 1000 --strict
+```
+
+```
+Destinations atteintes  : 30
+Pas moyen par trajet    : 8.8
+Détour                  : 1.10  (pas faits / plus court chemin)
+```
+
+Un détour de 1,10, c'est mieux que la version avec pas de côté, alors que tout
+le monde est coincé ! En réalité, je ne compte que les trajets **terminés**.
+Les 30 trajets qui ont abouti sont ceux des robots qui ont eu la chance de
+passer avant l'embouteillage, et les robots coincés pour toujours ne finissent
+jamais leur trajet, donc ils n'apparaissent nulle part dans la moyenne. C'est
+un peu comme mesurer la durée des bouchons en n'interrogeant que les gens qui
+sont déjà rentrés chez eux. Le même biais explique pourquoi, avec 90 robots, le
+plus court chemin moyen tombe à 5,3 : ce sont surtout les petits trajets qui
+arrivent à se terminer. La leçon que j'en tire : le pas moyen par trajet ne se
+lit jamais seul, il faut toujours le regarder à côté du nombre de destinations
+atteintes.

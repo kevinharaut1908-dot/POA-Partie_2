@@ -2,6 +2,11 @@
 import random
 
 
+def distance(a, b):
+    # Distance de Manhattan : nombre minimal de pas entre deux cases d'une grille sans obstacle.
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+
 class Robot:
     def __init__(self, numero, position):
         self.numero = numero
@@ -9,6 +14,7 @@ class Robot:
         self.destination = None
         self.pas_trajet = 0  # pas écoulés depuis que la destination actuelle a été donnée
         self.coince = False  # True s'il n'a pas pu bouger au pas précédent
+        self.distance_trajet = 0  # longueur du plus court chemin au moment où la destination a été donnée
 
 
 class Grille:
@@ -44,6 +50,7 @@ class Grille:
         cases = [case for case in self.toutes_les_cases() if case != robot.position]
         robot.destination = self.rng.choice(cases)
         robot.pas_trajet = 0
+        robot.distance_trajet = distance(robot.position, robot.destination)
 
     def occupants(self):
         # case -> robot qui l'occupe

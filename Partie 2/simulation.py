@@ -1,7 +1,5 @@
 
-def distance(a, b):
-    # Distance de Manhattan : nombre minimal de pas entre deux cases d'une grille sans obstacle.
-    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+from grille import distance
 
 
 def proposer_plus_court(grille, robot):
@@ -76,7 +74,7 @@ def resoudre(grille, voulu):
 
 
 def un_pas(grille, proposer):
-    # Fait avancer tous les robots d'un pas. Renvoie les conflits (la liste), les blocages et les arrivees pour ce pas
+    # Fait avancer tous les robots d'un pas. Renvoie les conflits (la liste), les blocages et les trajets terminés pendant ce pas
 
     voulu = {robot: proposer(grille, robot) for robot in grille.robots}
     cible, conflits, blocages = resoudre(grille, voulu)
@@ -90,11 +88,35 @@ def un_pas(grille, proposer):
     positions = [robot.position for robot in grille.robots]
     assert len(set(positions)) == len(positions), "collision : deux robots sur la même case"
 
-    # Les robots arrives recoivent une nouvelle destination
-    arrivees = 0
+    # Les robots arrives recoivent une nouvelle destination. On garde (pas faits, plus court chemin) de chaque trajet terminé
+    trajets = []
     for robot in grille.robots:
         if robot.position == robot.destination:
-            arrivees += 1
+            trajets.append((robot.pas_trajet, robot.distance_trajet))
             grille.nouvelle_destination(robot)
 
-    return conflits, blocages, arrivees
+    return conflits, blocages, trajets
+
+
+def simuler(grille, proposer, nb_pas):
+    # Fait tourner nb_pas pas et renvoie les mesures (les trajets pas encore finis à la fin ne sont pas comptés)
+    conflits = 0
+    blocages = 0
+    trajets = []
+    for _ in range(nb_pas):
+        c, b, t = un_pas(grille, proposer)
+        conflits += len(c)
+        blocages += b
+        trajets += t
+
+    total_pas = sum(pas for pas, _ in trajets)
+    total_distance = sum(d for _, d in trajets)
+    n = len(trajets)
+    return {
+        "conflits": conflits,
+        "blocages": blocages,
+        "destinations": n,
+        "pas_moyen": total_pas / n if n else 0,
+        "distance_moyenne": total_distance / n if n else 0,
+        "detour": total_pas / total_distance if total_distance else 0,
+    }

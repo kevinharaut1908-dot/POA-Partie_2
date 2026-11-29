@@ -15,6 +15,8 @@ Depuis ce dossier (`Partie 2/`) :
 python3 main.py --seed 67                          # la grille de départ et la destination de chaque robot
 python3 main.py --seed 67 --afficher 3             # sans loi : la grille après chacun des 3 premiers pas
 python3 main.py --seed 67 --afficher 50 --strict   # plus court chemin seul : l'interblocage (impasse du petit pas 2)
+python3 main.py --seed 67 --pas 1000               # sans loi : les mesures sur 1000 pas
+python3 main.py --seed 67 --pas 1000 --robots 50   # idem avec 50 robots
 ```
 
 | Option | Défaut | Rôle |
@@ -24,5 +26,6 @@ python3 main.py --seed 67 --afficher 50 --strict   # plus court chemin seul : l'
 | `--seed` | 67 | graine aléatoire |
 | `--afficher` | 0 | affiche la grille après chacun des K premiers pas |
 | `--strict` | non | plus court chemin seul, sans pas de côté |
+| `--pas` | 0 | fait tourner N pas et affiche les mesures (conflits, blocages, destinations atteintes, pas moyen par trajet, détour) |
 
 Le journal de bord est dans [`JOURNAL.md`](JOURNAL.md).
