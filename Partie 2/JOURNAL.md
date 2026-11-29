@@ -584,3 +584,264 @@ sur la case juste à côté. Le cours le dit lui-même : « Mieux : superposer u
 réseau de routes ». C'est exactement ce que je vais chercher à l'étape 2 : des
 lois qui gardent une bonne partie de la garantie, sans faire payer n²/2 pas à
 chaque trajet.
+
+---
+
+## Étape 2 : mes propres lois
+
+### Ce que je cherchais
+
+L'étape 1 m'a laissé avec deux extrêmes : aucune règle, qui marche bien tant
+qu'il y a de la place et s'étouffe ensuite, et le serpent, qui ne se bloque
+jamais mais fait faire le grand tour à tout le monde. Le cours suggère lui-même
+la piste : « superposer un réseau de routes ». Je me suis donc demandé ce qu'on
+fait dans une vraie ville pour que les voitures ne se rentrent pas dedans sans
+pour autant les faire toutes tourner en rond : on crée des **sens uniques**.
+
+J'ai remarqué en relisant l'impasse du petit pas 2 que le pire ennemi des robots
+sans loi, c'était le face-à-face : deux robots sur la même rue qui veulent
+passer chacun par la case de l'autre. Une rue à sens unique rend ça
+impossible, puisque deux robots sur la même rue vont forcément dans le même
+sens. Mes deux lois sont deux dosages de cette idée.
+
+### Loi 1 : les sens uniques
+
+**Ce qu'elle interdit.** Chaque ligne et chaque colonne devient une rue à sens
+unique, en alternant : les lignes paires vont vers la droite, les impaires vers
+la gauche, les colonnes paires montent, les impaires descendent. Sur une case,
+un robot ne peut donc aller que dans deux directions au plus (le sens de sa
+ligne ou le sens de sa colonne), ou attendre.
+
+Chaque point est une case, et chaque flèche entre deux cases dit dans quel sens
+on a le droit de passer :
+
+```
+· → · → · → · → · → · → · → · → · → ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· → · → · → · → · → · → · → · → · → ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· → · → · → · → · → · → · → · → · → ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· → · → · → · → · → · → · → · → · → ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· → · → · → · → · → · → · → · → · → ·
+↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓   ↑   ↓
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+```
+
+En suivant le bord, on fait le tour de la grille dans le sens des aiguilles
+d'une montre : c'est cet anneau qui rend la loi utile (je raconte plus bas
+comment je l'ai appris à mes dépens). Et comme il n'y a jamais de flèche dans
+les deux sens entre deux cases, aucun face-à-face n'est possible.
+
+**D'où elle vient.** Des plans de ville en damier, comme Manhattan, où les rues
+alternent les sens. Elle n'est pas dans le cours.
+
+**Ce qu'elle devrait faire gagner et coûter.** Plus aucun échange de cases n'est
+possible, donc plus aucun face-à-face : les conflits qui restent sont seulement
+ceux où deux robots arrivent sur le même carrefour, l'un par la ligne et l'autre
+par la colonne. Je m'attends donc à beaucoup moins de conflits. Le prix, c'est
+le détour : pour aller sur la case juste à gauche quand sa ligne va vers la
+droite, un robot doit faire le tour d'un pâté de maisons, soit 3 pas au lieu de
+1. Mais en moyenne, sur une grille de 10, je pense que ça ne rallonge pas
+beaucoup un trajet, puisque la plupart des rues dans le bon sens sont à une case
+de distance. Je m'attends à un léger surcoût quand la grille est vide et à un
+gros gain dès qu'il y a de la foule.
+
+### Loi 2 : les lignes à sens unique
+
+**Ce qu'elle interdit.** Seulement la moitié de la loi 1 : les lignes sont à sens
+unique, alternées comme avant, mais on peut monter et descendre librement dans
+les colonnes. Un robot a donc jusqu'à trois directions possibles.
+
+**D'où elle vient.** De l'idée d'une version plus souple de la loi 1 : c'est un
+peu comme les allées d'un entrepôt, à sens unique, avec des passages
+transversaux libres.
+
+```
+· → · → · → · → · → · → · → · → · → ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· → · → · → · → · → · → · → · → · → ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· → · → · → · → · → · → · → · → · → ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· → · → · → · → · → · → · → · → · → ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· → · → · → · → · → · → · → · → · → ·
+↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕   ↕
+· ← · ← · ← · ← · ← · ← · ← · ← · ← ·
+```
+
+Les lignes gardent leur sens unique, mais les colonnes sont à double sens
+(`↕`) : on peut y monter ou descendre partout, et donc s'y retrouver nez à nez.
+
+**Ce qu'elle devrait faire gagner et coûter.** C'est un compromis : moins de
+détour que la loi 1, mais les face-à-face restent possibles dans les colonnes.
+Je la vois comme un point de mesure entre « pas de loi » et « sens uniques »,
+pour voir si c'est la contrainte elle-même qui fait gagner, ou s'il faut aller
+jusqu'au bout.
+
+### Comment un robot respecte une loi
+
+Pour le serpent, c'était simple : il n'y a qu'un mouvement permis. Ici, un robot
+légal a parfois deux ou trois choix, et il faut qu'il trouve un plus court
+chemin *qui respecte la loi*, ce qui n'est plus la distance « à vol d'oiseau ».
+J'ai écrit une seule mécanique pour toutes les lois de ce genre : une loi, c'est
+la liste des cases où l'on a le droit d'aller depuis chaque case. À partir de
+ça, le programme calcule pour chaque destination le nombre de pas légaux depuis
+toutes les cases (une fois, puis il le garde en mémoire), et le robot choisit un
+mouvement autorisé qui le rapproche. Quand il est coincé, il fait le même pas de
+côté qu'à l'étape 1, mais seulement vers une case autorisée : un robot qui
+respecte la loi ne remonte jamais une rue à contresens, même pour se décoincer.
+
+### Vérifier que les lois sont utiles — commit `feat: deux lois sociales (sens uniques) et vérification d'utilité`
+
+Le sujet demande de vérifier qu'une loi est utile au sens du cours : depuis
+toute case, un robot légal doit pouvoir atteindre toute autre case. Plutôt que
+de le dessiner à la main, j'ai écrit une vérification : depuis chaque case, le
+programme explore tout ce qu'un robot légal peut atteindre, et s'il manque une
+case, il me la donne comme contre-exemple.
+
+**Et ça a servi tout de suite.** Ma première version de la loi 1 faisait
+descendre les colonnes paires et monter les impaires. Le vérificateur m'a
+répondu :
+
+```
+sens uniques  n = 10 : PAS utile, par exemple (9, 9) est inatteignable depuis (0, 0)
+```
+
+Je suis allé voir le coin en bas à droite : la dernière ligne va vers la gauche
+et la dernière colonne monte. Les deux rues qui touchent ce coin en *partent*,
+aucune n'y *arrive*. Un robot pouvait en sortir mais jamais y entrer. Sur le
+papier, mon damier avait l'air parfait ; je n'aurais jamais vu ce problème sans
+la vérification automatique. La correction : il faut que le tour de la grille
+forme un anneau qui tourne dans un seul sens. La première ligne va à droite,
+donc la dernière colonne doit descendre, la dernière ligne aller à gauche et la
+première colonne monter. J'ai inversé le sens des colonnes et relancé :
+
+```
+python3 main.py --verifier
+```
+
+```
+serpent                n =  2 : utile
+serpent                n =  3 : pas de serpent possible (n impair)
+...
+serpent                n = 10 : utile
+
+sens uniques           n =  2 : utile
+sens uniques           n =  3 : PAS utile, par exemple (2, 0) est inatteignable depuis (0, 0)
+sens uniques           n =  4 : utile
+sens uniques           n =  5 : PAS utile, par exemple (4, 0) est inatteignable depuis (0, 0)
+sens uniques           n =  9 : PAS utile, par exemple (8, 0) est inatteignable depuis (0, 0)
+sens uniques           n = 10 : utile
+sens uniques           n = 11 : PAS utile, par exemple (10, 0) est inatteignable depuis (0, 0)
+sens uniques           n = 20 : utile
+
+lignes à sens unique   n =  2 : utile
+lignes à sens unique   n =  3 : utile
+...
+lignes à sens unique   n = 20 : utile
+```
+
+Les sens uniques sont utiles pour toutes les tailles paires, et jamais pour les
+impaires. C'est le même problème de coin : avec un nombre impair de lignes, la
+première et la dernière ligne vont dans le même sens, et l'anneau ne peut plus
+se refermer. Comme le serpent, ma loi 1 a donc besoin d'une grille paire. Les
+lignes à sens unique, elles, sont utiles partout, puisqu'on peut toujours
+remonter ou redescendre une colonne pour changer de ligne.
+
+### Ce que ça donne
+
+```
+python3 main.py --balayage --etape 2
+```
+
+```
+loi                  robots  conflits  destinations  pas/trajet  détour
+sens uniques              2         0         252.2         7.9    1.15
+sens uniques              5        21         634.8         7.8    1.18
+sens uniques             10       208        1165.6         8.5    1.28
+sens uniques             20      1059        1945.2        10.2    1.54
+sens uniques             30      2464        2210.6        13.4    2.01
+sens uniques             40      4192        1979.0        19.9    2.99
+sens uniques             50      5929        1555.8        31.3    4.72
+sens uniques             60      7367        1170.2        48.7    7.32
+sens uniques             70      8341         776.6        82.3   12.68
+sens uniques             80      8292         393.0       165.0   25.28
+sens uniques             90      5975         124.2       325.2   51.22
+sens uniques            100        25           0.2           —       —
+
+lignes à sens unique      2         3         288.0         6.9    1.02
+lignes à sens unique      5        96         700.6         7.1    1.09
+lignes à sens unique     10       486        1217.8         8.2    1.23
+lignes à sens unique     20      1947        1799.4        11.0    1.65
+lignes à sens unique     30      4160        1771.0        16.8    2.53
+lignes à sens unique     40      6327        1239.2        31.1    4.69
+lignes à sens unique     50      7949         905.0        51.2    7.74
+lignes à sens unique     60      9140         640.0        79.3   12.16
+lignes à sens unique     70     10112         434.8       122.7   18.87
+lignes à sens unique     80      9480         255.6       209.1   33.35
+lignes à sens unique     90      6600         103.2       331.8   53.48
+lignes à sens unique    100        29           0.0           —       —
+```
+
+(la commande affiche aussi les lignes « sans loi » et « serpent », identiques à
+l'étape 1)
+
+![Destinations atteintes, les quatre règles](captures/etape2_destinations.svg)
+
+![Pas moyen par trajet, les quatre règles](captures/etape2_pas_par_trajet.svg)
+
+### Comparaison avec l'étape 1
+
+**Les sens uniques sont la meilleure règle sur presque toute la plage.** À 30
+robots, ils livrent 2211 destinations, contre 1511 sans loi : 46 % de plus. Ils
+divisent les conflits par trois à 10 robots (208 contre 631) et par deux à 30.
+Et ils ne coûtent presque rien quand la grille est vide : avec 2 robots, un
+trajet prend 7,9 pas au lieu de 6,9, c'est le petit tour de pâté de maisons que
+j'avais prévu. Ce qui m'a le plus surpris, c'est qu'à partir de 10 robots, les
+trajets sont *plus courts* qu'en l'absence de loi, alors que la loi interdit la
+moitié des mouvements. Interdire des choses fait aller plus vite : les robots
+perdent moins de temps à se gêner qu'ils n'en perdent à contourner.
+
+**Les lignes à sens unique font un peu mieux que rien, sans plus.** Environ
+15 % de livraisons en plus à 20 robots, et des conflits en baisse d'un sixième
+environ. Ma demi-mesure ne fonctionne qu'à moitié : les face-à-face qui restent
+dans les colonnes suffisent à recréer des embouteillages, et dès 50 robots,
+elle se comporte exactement comme l'absence de loi. C'est une réponse claire à
+ma question : c'est bien en supprimant *tous* les face-à-face qu'on gagne
+vraiment.
+
+**Aucune de mes lois ne sauve la grille pleine.** Au-delà de 60 robots, le
+serpent reste le seul à tenir. Avec les sens uniques, un robot doit encore
+attendre quand la case devant lui est prise, et quand la grille est presque
+pleine, ces attentes se propagent de proche en proche jusqu'à figer des
+quartiers entiers ; avec le serpent, personne n'attend jamais, tout le monde
+avance ensemble. Le point de
+bascule où le serpent devient la meilleure règle passe de 50 robots (contre
+l'absence de loi) à 60 robots (contre les sens uniques).
+
+**Ce que je retiens.** Il n'y a pas de loi qui gagne partout. Si je devais
+choisir, je prendrais les sens uniques tant que la grille est remplie à moins
+de 60 %, et le serpent au-delà. Et en reprenant le critère de l'étape 1 : les
+sens uniques ne coûtent presque rien en livraisons, et ils divisent les
+conflits par deux ou trois. Avec eux, la question « combien vaut un conflit ? »
+se pose beaucoup moins : on gagne sur les deux tableaux à la fois, sauf quand
+la grille est presque pleine.

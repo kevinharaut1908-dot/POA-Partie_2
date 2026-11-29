@@ -1,6 +1,6 @@
 
 # Une couleur par loi, toujours la même d'un graphique à l'autre
-COULEURS = {"sans loi": "#2a78d6", "serpent": "#eb6834"}
+COULEURS = {"sans loi": "#2a78d6", "serpent": "#eb6834", "sens uniques": "#1baf7a", "lignes à sens unique": "#eda100"}
 AUTRES_COULEURS = ["#1baf7a", "#eda100", "#e87ba4", "#008300"]
 
 
@@ -21,7 +21,7 @@ def graduation(maximum):
 def ecrire_courbes(abscisses, series, chemin, titre, axe_x, axe_y):
     # series : nom -> liste de valeurs (une par abscisse). Écrit un graphique SVG avec une courbe par série
     largeur, hauteur = 760, 420
-    marge_g, marge_d, marge_h, marge_b = 70, 110, 50, 55
+    marge_g, marge_d, marge_h, marge_b = 70, 180, 50, 55
     zone_l = largeur - marge_g - marge_d
     zone_h = hauteur - marge_h - marge_b
 
@@ -58,7 +58,7 @@ def ecrire_courbes(abscisses, series, chemin, titre, axe_x, axe_y):
     lignes.append(f'<text x="18" y="{marge_h + zone_h / 2}" text-anchor="middle" fill="{encre}" '
                   f'transform="rotate(-90 18 {marge_h + zone_h / 2})">{axe_y}</text>')
 
-    # Une courbe par série, avec des points et son nom écrit au bout
+    # Une courbe par série, avec des points, et une légende à droite
     for i, (nom, valeurs) in enumerate(series.items()):
         c = couleur(nom, i)
         couples = [(a, v) for a, v in zip(abscisses, valeurs) if v is not None]
@@ -67,7 +67,9 @@ def ecrire_courbes(abscisses, series, chemin, titre, axe_x, axe_y):
         for a, v in couples:
             lignes.append(f'<circle cx="{x(a):.1f}" cy="{y(v):.1f}" r="4" fill="{c}" stroke="#fcfcfb" stroke-width="2">'
                           f'<title>{nom}, {a} : {v:.1f}</title></circle>')
-        lignes.append(f'<text x="{x(couples[-1][0]) + 10:.1f}" y="{y(couples[-1][1]) + 4:.1f}" fill="{encre}">{nom}</text>')
+        x_leg, y_leg = marge_g + zone_l + 24, marge_h + 10 + i * 24
+        lignes.append(f'<line x1="{x_leg}" y1="{y_leg}" x2="{x_leg + 22}" y2="{y_leg}" stroke="{c}" stroke-width="3"/>')
+        lignes.append(f'<text x="{x_leg + 30}" y="{y_leg + 4}" fill="{encre}">{nom}</text>')
 
     lignes.append("</svg>")
     with open(chemin, "w", encoding="utf-8") as f:

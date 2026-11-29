@@ -18,7 +18,11 @@ python3 main.py --seed 67 --afficher 50 --strict   # plus court chemin seul : l'
 python3 main.py --seed 67 --pas 1000               # sans loi : les mesures sur 1000 pas
 python3 main.py --seed 67 --pas 1000 --robots 50   # idem avec 50 robots
 python3 main.py --seed 67 --pas 1000 --loi serpent # loi du serpent : les mesures sur 1000 pas
-python3 main.py --balayage                         # sans loi et serpent, de 2 à 100 robots, graines 67 à 71, graphiques dans captures/
+python3 main.py --balayage                         # Étape 1 : sans loi et serpent, de 2 à 100 robots, graines 67 à 71, graphiques dans captures/
+python3 main.py --verifier                         # Étape 2 : vérifie que chaque loi est utile (plusieurs tailles de grille)
+python3 main.py --seed 67 --pas 1000 --loi sens-uniques   # Étape 2 : loi 1, les mesures sur 1000 pas
+python3 main.py --seed 67 --pas 1000 --loi lignes         # Étape 2 : loi 2, les mesures sur 1000 pas
+python3 main.py --balayage --etape 2               # Étape 2 : les 4 règles, de 2 à 100 robots, graphiques dans captures/
 ```
 
 | Option | Défaut | Rôle |
@@ -29,7 +33,9 @@ python3 main.py --balayage                         # sans loi et serpent, de 2 �
 | `--afficher` | 0 | affiche la grille après chacun des K premiers pas |
 | `--strict` | non | plus court chemin seul, sans pas de côté |
 | `--balayage` | non | compare sans loi et serpent de 2 à 100 robots (moyenne sur 5 graines à partir de `--seed`), écrit les graphiques SVG |
-| `--loi` | aucune | loi sociale imposée : `aucune` ou `serpent` (le serpent exige n pair) |
+| `--etape` | 1 | pour `--balayage` : 1 = sans loi et serpent, 2 = avec les deux lois de l'étape 2 |
+| `--verifier` | non | vérifie que chaque loi est utile pour n = 2, 3, 4, 5, 9, 10, 11, 20 |
+| `--loi` | aucune | loi sociale imposée : `aucune`, `serpent`, `sens-uniques` (n pair) ou `lignes` |
 | `--pas` | 0 | fait tourner N pas et affiche les mesures (conflits, blocages, destinations atteintes, pas moyen par trajet, détour) |
 
 Le journal de bord est dans [`JOURNAL.md`](JOURNAL.md).

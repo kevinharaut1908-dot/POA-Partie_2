@@ -6,6 +6,8 @@
     python3 main.py --seed 67 --pas 1000      # les mesures sur 1000 pas
     python3 main.py --seed 67 --pas 1000 --loi serpent   # les mesures avec la loi du serpent
     python3 main.py --balayage                # sans loi et serpent, de 2 à 100 robots, 5 graines
+    python3 main.py --verifier                # vérifie que chaque loi est utile, pour plusieurs tailles de grille
+    python3 main.py --balayage --etape 2      # les 4 règles, de 2 à 100 robots
 """
 
 import argparse
@@ -13,29 +15,61 @@ import random
 
 from grille import Grille
 from simulation import un_pas, simuler, proposer_sans_loi, proposer_plus_court
-from lois import loi_serpent
+from lois import (loi_serpent, loi_par_mouvements, est_utile,
+                  mouvements_serpent, mouvements_sens_uniques, mouvements_lignes)
 from graphique import ecrire_courbes
 
 NB_ROBOTS_BALAYAGE = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+
+
+# Les lois de l'étape 2 : nom affiché -> fonction qui donne les mouvements autorisés sur une grille n x n
+MES_LOIS = {"sens uniques": mouvements_sens_uniques, "lignes à sens unique": mouvements_lignes}
 
 
 def choisir_regle(args):
     # Renvoie la règle de déplacement demandée et son nom pour l'affichage
     if args.loi == "serpent":
         return loi_serpent(args.n), "loi du serpent"
+    if args.loi == "sens-uniques":
+        return loi_par_mouvements(args.n, mouvements_sens_uniques(args.n)), "sens uniques"
+    if args.loi == "lignes":
+        return loi_par_mouvements(args.n, mouvements_lignes(args.n)), "lignes à sens unique"
     if args.strict:
         return proposer_plus_court, "plus court chemin seul (--strict)"
     return proposer_sans_loi, "sans loi"
+
+
+def verifier(args):
+    # Vérifie que chaque loi est utile (toute case atteignable depuis toute case) pour plusieurs tailles de grille
+    tailles = [2, 3, 4, 5, 9, 10, 11, 20]
+    lois = {"serpent": mouvements_serpent, **MES_LOIS}
+    print("Loi utile ? (depuis toute case, un robot légal peut atteindre toute autre case)\n")
+    for nom, mouvements in lois.items():
+        for n in tailles:
+            try:
+                utile, contre_exemple = est_utile(n, mouvements(n))
+            except ValueError:
+                print(f"{nom:22} n = {n:2} : pas de serpent possible (n impair)")
+                continue
+            if utile:
+                print(f"{nom:22} n = {n:2} : utile")
+            else:
+                depart, arrivee = contre_exemple
+                print(f"{nom:22} n = {n:2} : PAS utile, par exemple {arrivee} est inatteignable depuis {depart}")
+        print()
 
 
 def balayage(args):
     # Pour chaque loi et chaque nombre de robots, moyenne des mesures sur 5 graines (seed à seed+4)
     graines = range(args.seed, args.seed + 5)
     lois = {"sans loi": lambda: proposer_sans_loi, "serpent": lambda: loi_serpent(args.n)}
+    if args.etape == 2:
+        for nom, mouvements in MES_LOIS.items():
+            lois[nom] = lambda m=mouvements: loi_par_mouvements(args.n, m(args.n))
     resultats = {nom: [] for nom in lois}
 
     print(f"Balayage — grille {args.n} x {args.n}, {args.pas} pas, moyenne sur les graines {graines[0]} à {graines[-1]}\n")
-    print(f"{'loi':10} {'robots':>6} {'conflits':>9} {'destinations':>13} {'pas/trajet':>11} {'détour':>7}")
+    print(f"{'loi':20} {'robots':>6} {'conflits':>9} {'destinations':>13} {'pas/trajet':>11} {'détour':>7}")
     for nom, faire_regle in lois.items():
         for k in NB_ROBOTS_BALAYAGE:
             mesures = [simuler(Grille(args.n, k, random.Random(g)), faire_regle(), args.pas) for g in graines]
@@ -49,18 +83,18 @@ def balayage(args):
             resultats[nom].append(m)
             pas_moyen = f"{texte(m['pas_moyen'], '.1f')}" if m["pas_moyen"] is not None else "—"
             detour = f"{m['detour']:.2f}" if m["detour"] is not None else "—"
-            print(f"{nom:10} {k:>6} {m['conflits']:>9.0f} {m['destinations']:>13.1f} {pas_moyen:>11} {detour:>7}")
+            print(f"{nom:20} {k:>6} {m['conflits']:>9.0f} {m['destinations']:>13.1f} {pas_moyen:>11} {detour:>7}")
         print()
 
     ecrire_courbes(NB_ROBOTS_BALAYAGE, {nom: [m["destinations"] for m in r] for nom, r in resultats.items()},
-                   "captures/etape1_destinations.svg",
+                   f"captures/etape{args.etape}_destinations.svg",
                    f"Destinations atteintes en {args.pas} pas (grille {args.n} x {args.n})",
                    "nombre de robots", "destinations atteintes")
     ecrire_courbes(NB_ROBOTS_BALAYAGE, {nom: [m["pas_moyen"] for m in r] for nom, r in resultats.items()},
-                   "captures/etape1_pas_par_trajet.svg",
+                   f"captures/etape{args.etape}_pas_par_trajet.svg",
                    f"Pas moyen par trajet (grille {args.n} x {args.n})",
                    "nombre de robots", "pas par trajet")
-    print("Graphiques : captures/etape1_destinations.svg, captures/etape1_pas_par_trajet.svg")
+    print(f"Graphiques : captures/etape{args.etape}_destinations.svg, captures/etape{args.etape}_pas_par_trajet.svg")
 
 
 def decrire_conflit(conflit):
@@ -101,9 +135,17 @@ def main():
                         help="fait tourner N pas et affiche les mesures")
     parser.add_argument("--balayage", action="store_true",
                         help="compare sans loi et serpent de 2 à 100 robots (5 graines) et trace les courbes")
-    parser.add_argument("--loi", choices=["aucune", "serpent"], default="aucune",
+    parser.add_argument("--etape", type=int, choices=[1, 2], default=1,
+                        help="pour --balayage : 1 = sans loi et serpent, 2 = avec mes deux lois en plus")
+    parser.add_argument("--verifier", action="store_true",
+                        help="vérifie que chaque loi est utile pour plusieurs tailles de grille")
+    parser.add_argument("--loi", choices=["aucune", "serpent", "sens-uniques", "lignes"], default="aucune",
                         help="loi sociale imposée aux robots")
     args = parser.parse_args()
+
+    if args.verifier:
+        verifier(args)
+        return
 
     if args.balayage:
         args.pas = args.pas or 1000
