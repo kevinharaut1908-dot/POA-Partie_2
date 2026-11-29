@@ -23,6 +23,8 @@ python3 main.py --verifier                         # Étape 2 : vérifie que cha
 python3 main.py --seed 67 --pas 1000 --loi sens-uniques   # Étape 2 : loi 1, les mesures sur 1000 pas
 python3 main.py --seed 67 --pas 1000 --loi lignes         # Étape 2 : loi 2, les mesures sur 1000 pas
 python3 main.py --balayage --etape 2               # Étape 2 : les 4 règles, de 2 à 100 robots, graphiques dans captures/
+python3 main.py --experience tricheurs             # Étape 3 : 0 à 100 % de tricheurs, serpent et sens uniques, 30 et 70 robots
+python3 main.py --seed 67 --pas 1000 --loi serpent --robots 70 --tricheurs 0.1   # Étape 3 : une simulation avec 10 % de tricheurs
 ```
 
 | Option | Défaut | Rôle |
@@ -35,6 +37,8 @@ python3 main.py --balayage --etape 2               # Étape 2 : les 4 règles, d
 | `--balayage` | non | compare sans loi et serpent de 2 à 100 robots (moyenne sur 5 graines à partir de `--seed`), écrit les graphiques SVG |
 | `--etape` | 1 | pour `--balayage` : 1 = sans loi et serpent, 2 = avec les deux lois de l'étape 2 |
 | `--verifier` | non | vérifie que chaque loi est utile pour n = 2, 3, 4, 5, 9, 10, 11, 20 |
+| `--tricheurs` | 0 | part des robots qui ignorent la loi (entre 0 et 1) ; les tricheurs sont tirés avec la graine + 1000 |
+| `--experience` | — | `tricheurs` : lance l'expérience des tricheurs de l'étape 3 |
 | `--loi` | aucune | loi sociale imposée : `aucune`, `serpent`, `sens-uniques` (n pair) ou `lignes` |
 | `--pas` | 0 | fait tourner N pas et affiche les mesures (conflits, blocages, destinations atteintes, pas moyen par trajet, détour) |
 

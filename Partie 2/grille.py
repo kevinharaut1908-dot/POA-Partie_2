@@ -15,6 +15,7 @@ class Robot:
         self.pas_trajet = 0  # pas écoulés depuis que la destination actuelle a été donnée
         self.coince = False  # True s'il n'a pas pu bouger au pas précédent
         self.distance_trajet = 0  # longueur du plus court chemin au moment où la destination a été donnée
+        self.tricheur = False  # True s'il ignore la loi (étape 3)
 
 
 class Grille:

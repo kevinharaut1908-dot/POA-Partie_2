@@ -932,6 +932,132 @@ des sens uniques fonde à peu près proportionnellement à la part de tricheurs 
 chiffres que l'absence de loi**, puisque plus personne ne la respecte. C'est ce
 qui me servira de vérification que mon code fait bien ce que je crois.
 
+#### Ce qui s'est vraiment passé — commit `feat: étape 3, les tricheurs`
+
+```
+python3 main.py --experience tricheurs
+```
+
+```
+Tricheurs — grille 10 x 10, 1000 pas, moyenne sur les graines 67 à 71
+
+loi           robots tricheurs  conflits  destinations  pas/trajet  honnêtes  tricheurs
+serpent           30       0%         0         595.2        48.7      48.7          —
+serpent           30      10%       792         721.0        40.2      52.6       13.1
+serpent           30      20%      1527         827.6        35.2      54.9       14.6
+serpent           30      30%      2139         952.2        30.4      57.2       14.7
+serpent           30      50%      3192        1134.8        25.7      61.2       16.4
+serpent           30     100%      4674        1511.4        19.5         —       19.5
+
+serpent           70       0%         0        1384.4        48.9      48.9          —
+serpent           70      10%      2588         894.2        73.9      78.5       48.5
+serpent           70      20%      4251         641.2        97.0     105.8       72.3
+serpent           70      30%      5475         490.6       122.8     138.5       95.7
+serpent           70      50%      7515         372.6       151.5     185.0      126.3
+serpent           70     100%     11563         413.0       135.6         —      135.6
+
+sens uniques      30       0%      2464        2210.6        13.4      13.4          —
+sens uniques      30      10%      2822        1974.8        15.0      14.9       16.0
+sens uniques      30      20%      3168        1762.6        16.8      16.6       17.4
+sens uniques      30      30%      3458        1584.4        18.6      18.7       18.5
+sens uniques      30      50%      3858        1432.4        20.4      21.7       19.3
+sens uniques      30     100%      4674        1511.4        19.5         —       19.5
+
+sens uniques      70       0%      8341         776.6        82.3      82.3          —
+sens uniques      70      10%      8463         629.8        97.1      97.5       94.0
+sens uniques      70      20%      8559         540.4       110.0     110.2      109.4
+sens uniques      70      30%      8676         446.8       132.6     137.3      122.7
+sens uniques      70      50%      9179         393.0       143.5     159.8      131.3
+sens uniques      70     100%     11563         413.0       135.6         —      135.6
+```
+
+(« honnêtes » et « tricheurs » : le pas moyen par trajet de chaque groupe)
+
+![Destinations atteintes selon la part de tricheurs](captures/etape3_tricheurs.svg)
+
+Avant de regarder quoi que ce soit d'autre, j'ai vérifié mes deux repères. Avec
+0 % de tricheurs, je retrouve au dixième près les chiffres de l'étape 2 (595,2,
+1384,4, 2210,6 et 776,6). Avec 100 % de tricheurs, je retrouve exactement
+l'absence de loi de l'étape 1 (1511,4 et 413,0). Pour que ce soit exact et pas
+seulement « à peu près », j'ai fait tirer les tricheurs avec un hasard à part :
+sinon, le simple fait de choisir les tricheurs aurait décalé tous les tirages
+suivants, et j'aurais comparé deux simulations différentes.
+
+Pour avoir aussi une vue d'une seule simulation, on peut lancer par exemple :
+
+```
+python3 main.py --seed 67 --pas 1000 --loi serpent --robots 70 --tricheurs 0.1
+```
+
+```
+Honnêtes                : 796 destinations, 75.1 pas par trajet
+Tricheurs               : 126 destinations, 51.5 pas par trajet
+```
+
+#### Ce que j'avais prédit, et où je me suis trompé
+
+**« Même 10 % de tricheurs vont faire très mal au serpent » : vrai à 70 robots,
+faux à 30.** À 70 robots, c'est exactement ce que j'avais imaginé : avec 10 %
+de tricheurs, les livraisons passent de 1384 à 894, soit 35 % de moins. J'avais
+parié sur un tiers, c'est presque ça. Il y a 21 000 blocages dans une seule
+simulation : chaque tricheur arrêté immobilise toute la file du serpent derrière
+lui. Mais à 30 robots, c'est l'inverse : plus il y a de tricheurs, plus on
+livre ! Avec 10 % de tricheurs, on passe de 595 à 721 livraisons. Je n'avais
+pensé qu'au convoi qui se bloque, et j'avais oublié l'autre moitié de
+l'histoire : à 30 robots, l'absence de loi était déjà bien meilleure que le
+serpent (étape 1). Chaque tricheur, c'est donc un robot qui fait des trajets
+de 13 pas au lieu de 50. Les honnêtes y perdent un peu (52,6 pas au lieu de
+48,7), mais les tricheurs gagnent beaucoup plus. Le serpent était tellement
+lent à cette densité que le saboter améliore le système.
+
+**« La triche paie pour le tricheur » : vrai pour le serpent, et c'est bien un
+dilemme du prisonnier.** Avec le serpent, un tricheur met toujours moins de
+temps qu'un honnête : 13 pas contre 53 à 30 robots, 48 contre 78 à 70 robots.
+Et chaque tricheur de plus fait payer les honnêtes : à 70 robots, leur trajet
+passe de 49 pas à 78, puis 106, puis 185 pas avec la moitié de tricheurs. Mais
+si tout le monde triche, on tombe à 413 livraisons, contre 1384 si tout le
+monde respecte la loi. C'est exactement le dilemme de la partie 1 : trahir est
+toujours plus intéressant pour soi, et tout le monde y perd quand tout le monde
+trahit.
+
+**« Les sens uniques se dégradent plus doucement » : vrai au début, faux à la
+fin.** Jusqu'à 30 % de tricheurs, c'est à peu près ce que j'attendais : chaque
+tranche de 10 % de tricheurs coûte environ 10 % de livraisons (2211, 1975, 1763,
+1584). Mais j'avais prédit qu'à 50 % de tricheurs, il resterait la moitié de
+l'avantage des sens uniques. Il n'en reste rien : avec 1432 livraisons, on fait
+*moins bien* que si personne ne respectait la loi (1511).
+
+**Ce que je n'avais pas vu du tout : avec les sens uniques, tricher ne paie pas
+vraiment.** Avec 10 % de tricheurs à 30 robots, les tricheurs mettent 16 pas
+par trajet, et les honnêtes 14,9. Un tricheur qui coupe à contresens tombe nez
+à nez avec les honnêtes qui arrivent en face, et il perd plus de temps qu'il
+n'en gagne. Ce n'est qu'à partir de la moitié de tricheurs que la triche
+devient un peu rentable. Les sens uniques se défendent donc tout seuls contre
+une petite part de tricheurs : la loi n'a pas besoin de gendarme, parce que
+désobéir n'est pas intéressant. Le serpent, lui, récompense le tricheur.
+
+**Mon pari sur les 100 % de tricheurs : vrai, exactement.** C'était la
+vérification que mon code faisait bien ce que je croyais, et elle passe.
+
+#### Ce que j'en retiens
+
+Le résultat qui me marque le plus, c'est que **le mélange est pire que les deux
+extrêmes**. À 70 robots avec le serpent, la moitié de tricheurs donne 373
+livraisons, moins que les 413 où personne ne respecte rien. À 30 robots avec les
+sens uniques, la moitié de tricheurs donne 1432, moins que 1511. Quand la moitié
+des robots suit une règle et l'autre moitié une autre, les honnêtes s'interdisent
+des mouvements qui les sauveraient, et les tricheurs foncent à contresens dans
+des rues organisées pour aller dans l'autre sens. Personne n'est dans un monde
+cohérent.
+
+Ça change ma réponse à l'étape 1. Le serpent garantit l'absence de collision,
+mais seulement si *tous* les robots le respectent, et il donne à chacun une
+bonne raison de ne pas le faire. Si je ne peux pas être sûr que tous les robots
+obéissent (des robots de plusieurs fabricants, un robot en panne qui s'arrête au
+milieu du circuit), une loi plus souple comme les sens uniques est plus sûre :
+elle perd moins quand quelques-uns désobéissent, et elle ne récompense pas ceux
+qui le font.
+
 ### Modification 2 : la taille de la grille
 
 #### Comment je vais m'y prendre

@@ -5,7 +5,13 @@ AUTRES_COULEURS = ["#1baf7a", "#eda100", "#e87ba4", "#008300"]
 
 
 def couleur(nom, i):
-    return COULEURS.get(nom, AUTRES_COULEURS[i % len(AUTRES_COULEURS)])
+    # La couleur suit la loi (le début du nom, avant la virgule), pas la position de la série
+    return COULEURS.get(nom.split(",")[0], AUTRES_COULEURS[i % len(AUTRES_COULEURS)])
+
+
+def tirets(nom):
+    # Pour distinguer deux séries d'une même loi : celle à 70 robots est en pointillés
+    return ' stroke-dasharray="7 5"' if nom.endswith("70 robots") else ""
 
 
 def graduation(maximum):
@@ -21,7 +27,9 @@ def graduation(maximum):
 def ecrire_courbes(abscisses, series, chemin, titre, axe_x, axe_y):
     # series : nom -> liste de valeurs (une par abscisse). Écrit un graphique SVG avec une courbe par série
     largeur, hauteur = 760, 420
-    marge_g, marge_d, marge_h, marge_b = 70, 180, 50, 55
+    # La marge de droite s'adapte au nom le plus long de la légende
+    marge_g, marge_h, marge_b = 70, 50, 55
+    marge_d = 70 + 8 * max(len(nom) for nom in series)
     zone_l = largeur - marge_g - marge_d
     zone_h = hauteur - marge_h - marge_b
 
@@ -63,12 +71,12 @@ def ecrire_courbes(abscisses, series, chemin, titre, axe_x, axe_y):
         c = couleur(nom, i)
         couples = [(a, v) for a, v in zip(abscisses, valeurs) if v is not None]
         points = " ".join(f"{x(a):.1f},{y(v):.1f}" for a, v in couples)
-        lignes.append(f'<polyline points="{points}" fill="none" stroke="{c}" stroke-width="2"/>')
+        lignes.append(f'<polyline points="{points}" fill="none" stroke="{c}" stroke-width="2"{tirets(nom)}/>')
         for a, v in couples:
             lignes.append(f'<circle cx="{x(a):.1f}" cy="{y(v):.1f}" r="4" fill="{c}" stroke="#fcfcfb" stroke-width="2">'
                           f'<title>{nom}, {a} : {v:.1f}</title></circle>')
         x_leg, y_leg = marge_g + zone_l + 24, marge_h + 10 + i * 24
-        lignes.append(f'<line x1="{x_leg}" y1="{y_leg}" x2="{x_leg + 22}" y2="{y_leg}" stroke="{c}" stroke-width="3"/>')
+        lignes.append(f'<line x1="{x_leg}" y1="{y_leg}" x2="{x_leg + 22}" y2="{y_leg}" stroke="{c}" stroke-width="3"{tirets(nom)}/>')
         lignes.append(f'<text x="{x_leg + 30}" y="{y_leg + 4}" fill="{encre}">{nom}</text>')
 
     lignes.append("</svg>")

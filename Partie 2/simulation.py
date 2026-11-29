@@ -1,3 +1,4 @@
+import random
 
 from grille import distance
 
@@ -92,10 +93,27 @@ def un_pas(grille, proposer):
     trajets = []
     for robot in grille.robots:
         if robot.position == robot.destination:
-            trajets.append((robot.pas_trajet, robot.distance_trajet))
+            trajets.append((robot.pas_trajet, robot.distance_trajet, robot.tricheur))
             grille.nouvelle_destination(robot)
 
     return conflits, blocages, trajets
+
+
+def avec_tricheurs(proposer_loi):
+    # Les tricheurs ignorent la loi et se déplacent comme sans loi, les autres respectent la loi
+    def proposer(grille, robot):
+        if robot.tricheur:
+            return proposer_sans_loi(grille, robot)
+        return proposer_loi(grille, robot)
+    return proposer
+
+
+def choisir_tricheurs(grille, part, graine):
+    # Désigne au hasard une part des robots comme tricheurs. Le tirage utilise son propre hasard,
+    # pour que le reste de la simulation tire exactement les mêmes nombres qu'à l'étape 2
+    nb = round(part * len(grille.robots))
+    for robot in random.Random(graine).sample(grille.robots, nb):
+        robot.tricheur = True
 
 
 def simuler(grille, proposer, nb_pas):
@@ -110,10 +128,17 @@ def simuler(grille, proposer, nb_pas):
         trajets += t
 
     # Les moyennes valent None quand aucun trajet n'est terminé (elles n'ont alors pas de sens)
-    total_pas = sum(pas for pas, _ in trajets)
-    total_distance = sum(d for _, d in trajets)
+    total_pas = sum(pas for pas, _, _ in trajets)
+    total_distance = sum(d for _, d, _ in trajets)
     n = len(trajets)
+    # Étape 3 : les trajets des honnêtes et des tricheurs, séparément
+    honnetes = [pas for pas, _, tricheur in trajets if not tricheur]
+    tricheurs = [pas for pas, _, tricheur in trajets if tricheur]
     return {
+        "destinations_honnetes": len(honnetes),
+        "pas_honnetes": sum(honnetes),
+        "destinations_tricheurs": len(tricheurs),
+        "pas_tricheurs": sum(tricheurs),
         "conflits": conflits,
         "blocages": blocages,
         "destinations": n,
