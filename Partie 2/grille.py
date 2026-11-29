@@ -1,8 +1,3 @@
-"""La grille n x n et les robots qui y circulent.
-
-Une case est un couple (ligne, colonne), avec (0, 0) en haut à gauche.
-Une case ne peut contenir qu'un robot.
-"""
 
 import random
 
@@ -13,6 +8,7 @@ class Robot:
         self.position = position
         self.destination = None
         self.pas_trajet = 0  # pas écoulés depuis que la destination actuelle a été donnée
+        self.coince = False  # True s'il n'a pas pu bouger au pas précédent
 
 
 class Grille:
@@ -54,11 +50,10 @@ class Grille:
         return {robot.position: robot for robot in self.robots}
 
     def afficher(self):
-        """Renvoie la grille sous forme de texte.
 
-        Un robot est noté par son numéro, sa destination par le même numéro entre
-        parenthèses (seulement si la case est libre), une case vide par un point.
-        """
+        # affiche la grille sous forme de texte
+        # numéro -> robot, numéro entre parentheses -> destination, point -> case vide
+
         occupants = self.occupants()
         destinations = {robot.destination: robot for robot in self.robots}
         largeur = len(str(len(self.robots) - 1)) + 2

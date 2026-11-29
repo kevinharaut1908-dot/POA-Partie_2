@@ -12,7 +12,9 @@ Des robots circulent sur une grille n × n sous différentes lois sociales (cour
 Depuis ce dossier (`Partie 2/`) :
 
 ```
-python3 main.py --seed 67      # affiche la grille de départ et la destination de chaque robot
+python3 main.py --seed 67                          # la grille de départ et la destination de chaque robot
+python3 main.py --seed 67 --afficher 3             # sans loi : la grille après chacun des 3 premiers pas
+python3 main.py --seed 67 --afficher 50 --strict   # plus court chemin seul : l'interblocage (impasse du petit pas 2)
 ```
 
 | Option | Défaut | Rôle |
@@ -20,5 +22,7 @@ python3 main.py --seed 67      # affiche la grille de départ et la destination 
 | `--n` | 10 | taille de la grille (n × n) |
 | `--robots` | 10 | nombre de robots |
 | `--seed` | 67 | graine aléatoire |
+| `--afficher` | 0 | affiche la grille après chacun des K premiers pas |
+| `--strict` | non | plus court chemin seul, sans pas de côté |
 
 Le journal de bord est dans [`JOURNAL.md`](JOURNAL.md).

@@ -1,0 +1,100 @@
+
+def distance(a, b):
+    # Distance de Manhattan : nombre minimal de pas entre deux cases d'une grille sans obstacle.
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+
+def proposer_plus_court(grille, robot):
+    # Si on a deux directions qui rapprochent autant l'une que l'autre (soit monté soit descendre par exemple) on en tire une au sort
+
+    d = distance(robot.position, robot.destination)
+    meilleurs = [v for v in grille.voisins(robot.position) if distance(v, robot.destination) < d]
+    return grille.rng.choice(meilleurs)
+
+
+def proposer_sans_loi(grille, robot):
+    # Un robot qui n'a pas pu bougerau pas precedent tire une case voisin libre au hasard. Si il peut pas il reste sur place.
+
+    if robot.coince:
+        occupants = grille.occupants()
+        libres = [v for v in grille.voisins(robot.position) if v not in occupants]
+        if not libres:
+            return robot.position
+        return grille.rng.choice(libres)
+    return proposer_plus_court(grille, robot)
+
+
+def resoudre(grille, voulu):
+    # Recoit la liste des mouvements voulus par les robots et renvoie ce que les robots vont reellement faire
+
+    # conflits : liste de (robots concernés, case disputée, gagnant), case et gagnant à None pour un échange
+    cible = dict(voulu)
+    occupants = grille.occupants()
+    conflits = []
+    blocages = 0
+
+    def bouge(robot):
+        return cible[robot] != robot.position
+
+    # 1. 2 robots veulent faire un echange, aucun ne bouge
+    for robot in grille.robots:
+        autre = occupants.get(cible[robot])
+        if autre is not None and autre is not robot and autre.numero > robot.numero \
+                and cible[autre] == robot.position:
+            cible[robot] = robot.position
+            cible[autre] = autre.position
+            conflits.append(([robot, autre], None, None))
+
+    # 2. Plusieurs robots veulent aller sur la meme case, on tire au sort un seul d'entre eux. Les autres ne bougent pas
+    candidats = {}
+    for robot in grille.robots:
+        if bouge(robot):
+            candidats.setdefault(cible[robot], []).append(robot)
+    for case, robots in candidats.items():
+        if len(robots) > 1:
+            gagnant = grille.rng.choice(robots)
+            for robot in robots:
+                if robot is not gagnant:
+                    cible[robot] = robot.position
+            conflits.append((robots, case, gagnant))
+
+    # 3. Si un robot veut aller sur une case où un robot est bloqué, bloque aussi. On boucle si plusieurs robot se suivent
+    bloques = set()
+    change = True
+    while change:
+        change = False
+        for robot in grille.robots:
+            if bouge(robot):
+                occupant = occupants.get(cible[robot])
+                if occupant is not None and not bouge(occupant):
+                    cible[robot] = robot.position
+                    bloques.add(robot)
+                    change = True
+    blocages = len(bloques)
+
+    return cible, conflits, blocages
+
+
+def un_pas(grille, proposer):
+    # Fait avancer tous les robots d'un pas. Renvoie les conflits (la liste), les blocages et les arrivees pour ce pas
+
+    voulu = {robot: proposer(grille, robot) for robot in grille.robots}
+    cible, conflits, blocages = resoudre(grille, voulu)
+
+    for robot in grille.robots:
+        robot.coince = cible[robot] == robot.position
+        robot.position = cible[robot]
+        robot.pas_trajet += 1
+
+    # On verifie jamais deux robots sur la meme case
+    positions = [robot.position for robot in grille.robots]
+    assert len(set(positions)) == len(positions), "collision : deux robots sur la même case"
+
+    # Les robots arrives recoivent une nouvelle destination
+    arrivees = 0
+    for robot in grille.robots:
+        if robot.position == robot.destination:
+            arrivees += 1
+            grille.nouvelle_destination(robot)
+
+    return conflits, blocages, arrivees
