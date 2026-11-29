@@ -513,8 +513,8 @@ que soit la foule, alors qu'un robot seul en mettrait 6 ou 7. Autrement dit,
 chaque robot fait environ **7 fois plus de chemin** que nécessaire. Ce chiffre
 n'est pas un hasard : un robot qui suit le serpent doit parcourir en moyenne la
 moitié du circuit pour tomber sur une destination tirée au hasard, soit à peu
-près n²/2 = 50 cases sur ma grille. C'est ce que le cours annonçait avec son
-« jusqu'à n² déplacements ».
+près 50 cases sur ma grille de 100. C'est ce que le cours annonçait quand il
+disait qu'un trajet peut coûter jusqu'à un tour complet de la grille.
 
 **Comment ce coût évolue avec le nombre de robots.** C'est là que c'est
 intéressant : pour le serpent, il n'évolue pas du tout. Le coût par trajet est
@@ -552,9 +552,9 @@ dire à l'avance : jamais plus d'un tour de circuit.
 
 **Mon critère.** Je propose de décider avec une seule question : *combien vaut
 un conflit, mesuré en livraisons ?* Appelons ce prix C. Sans loi, on livre plus,
-mais on paie chaque conflit. La loi vaut son coût dès que
-
-> destinations avec la loi ≥ destinations sans loi − C × conflits sans loi
+mais on paie chaque conflit. La loi vaut son coût dès que ce qu'elle fait
+perdre en livraisons est plus petit que ce que coûtent tous les conflits
+qu'elle évite.
 
 Pour chaque nombre de robots, je peux calculer le prix de bascule, celui à
 partir duquel le serpent devient le meilleur choix :
@@ -582,8 +582,8 @@ Ce qui me frappe, c'est que le serpent est une loi très prudente mais très
 bête : il fait faire le grand tour à tout le monde, même au robot qui veut aller
 sur la case juste à côté. Le cours le dit lui-même : « Mieux : superposer un
 réseau de routes ». C'est exactement ce que je vais chercher à l'étape 2 : des
-lois qui gardent une bonne partie de la garantie, sans faire payer n²/2 pas à
-chaque trajet.
+lois qui gardent une bonne partie de la garantie, sans faire payer un
+demi-tour de grille à chaque trajet.
 
 ---
 
@@ -760,6 +760,8 @@ lignes à sens unique   n =  3 : utile
 lignes à sens unique   n = 20 : utile
 ```
 
+![La vérification d'utilité](captures/etape2_verifier.png)
+
 Les sens uniques sont utiles pour toutes les tailles paires, et jamais pour les
 impaires. C'est le même problème de coin : avec un nombre impair de lignes, la
 première et la dernière ligne vont dans le même sens, et l'anneau ne peut plus
@@ -845,3 +847,132 @@ sens uniques ne coûtent presque rien en livraisons, et ils divisent les
 conflits par deux ou trois. Avec eux, la question « combien vaut un conflit ? »
 se pose beaucoup moins : on gagne sur les deux tableaux à la fois, sauf quand
 la grille est presque pleine.
+
+---
+
+## Étape 3 : modifier l'environnement
+
+### Ce que j'ai choisi de tester, et pourquoi
+
+Je travaille seul, donc je dois appliquer au moins deux des quatre
+modifications. J'ai choisi **les tricheurs** et **la taille**.
+
+Les tricheurs, parce que c'est la question que je me pose depuis que j'ai écrit
+le serpent : sa garantie repose entièrement sur le fait que *tout le monde* la
+respecte. Le convoi n'avance d'un seul bloc que si personne ne s'arrête. Que se
+passe-t-il si un seul robot décide de couper ? Et mes sens uniques, qui ont
+l'air plus souples, résistent-ils mieux ? Une loi sociale ne vaut que si les
+agents la suivent : c'est le cœur du cours, et je voulais le mesurer.
+
+La taille, parce qu'à l'étape 1 j'ai expliqué le coût du serpent par le fait
+qu'un robot doit parcourir en moyenne la moitié de la grille, mais je ne l'ai
+vérifié que sur une seule grille. Faire varier la taille
+est le seul moyen de voir si cette explication tient. Et c'est aussi une bonne
+façon de savoir si mes conclusions sur une grille de 10 resteraient vraies dans
+un entrepôt plus grand.
+
+J'ai écarté la densité, parce que je l'ai déjà fait varier de 2 à 100 robots
+aux étapes 1 et 2 : ce serait refaire le même travail. J'ai écarté les
+obstacles, non pas parce que c'est inintéressant, mais parce que mes deux
+modifications me semblaient poser des questions plus directes sur ce que j'ai
+déjà mesuré.
+
+Tout ce qui ne change pas reste comme dans le protocole : 1000 pas par
+simulation, la même règle de conflit, et la moyenne sur les graines 67 à 71.
+
+### Modification 1 : les tricheurs
+
+#### Comment je vais m'y prendre
+
+Une part des robots, tirée au hasard au départ, ignore la loi. Un tricheur se
+comporte exactement comme un robot sans loi : il prend un plus court chemin,
+et fait un pas de côté quand il est coincé (sans ce pas de côté, je sais depuis
+l'étape 1 qu'il finirait bloqué pour toujours, et ce ne serait plus un
+tricheur, juste un obstacle). Les robots honnêtes, eux, continuent de respecter
+la loi. L'arbitre ne change pas : même un tricheur ne peut pas entrer dans une
+case occupée, il y a toujours des conflits, jamais de collision.
+
+Je ferai varier la part de tricheurs : 0 %, 10 %, 20 %, 30 %, 50 % et 100 %,
+pour le serpent et pour les sens uniques. Je prends deux densités : 30 robots,
+là où les sens uniques étaient les meilleurs, et 70 robots, là où le serpent
+était le meilleur. Je mesurerai les conflits, les destinations atteintes, et
+surtout le pas moyen par trajet **séparément pour les honnêtes et pour les
+tricheurs**, pour savoir à qui la triche profite.
+
+Une précision pour le serpent : un robot honnête doit toujours avancer, mais si
+un tricheur est arrêté sur sa case suivante, il ne peut pas. Il attend alors
+sur place, et c'est là que la garantie se brise.
+
+#### Ce que je pense qu'il va se passer (écrit avant de coder)
+
+**Pour le serpent, je pense que même un petit nombre de tricheurs va faire très
+mal.** Le serpent n'avait aucune marge : avec 0 conflit et tout le monde qui
+avance ensemble, le moindre robot arrêté au milieu du circuit bloque celui qui
+le suit, qui bloque le suivant, et ainsi de suite. À 70 robots, la file derrière
+un tricheur arrêté peut être très longue. Je m'attends à voir apparaître des
+conflits dès 10 % de tricheurs, et à ce que les destinations atteintes chutent
+nettement, peut-être d'un tiers dès 10 %.
+
+**Je pense que la triche va payer pour le tricheur, du moins au début.** Un
+tricheur prend un plus court chemin d'environ 7 pas pendant que les honnêtes
+font leurs 50 pas de serpent. Tant qu'ils sont peu nombreux, les tricheurs
+devraient donc faire beaucoup plus de livraisons chacun que les honnêtes. C'est
+exactement la situation du dilemme du prisonnier de la partie 1 : chacun a
+intérêt à trahir, mais si tout le monde trahit, on retombe sur l'absence de
+loi, qui à 70 robots est bien pire pour tout le monde.
+
+**Pour les sens uniques, je pense que la dégradation sera plus douce.** Un
+honnête qui tombe sur un tricheur à contresens peut se retrouver nez à nez avec
+lui, mais il a souvent une deuxième direction possible et un pas de côté légal.
+Il n'y a pas de convoi qui se bloque d'un coup. Je m'attends à ce que l'avantage
+des sens uniques fonde à peu près proportionnellement à la part de tricheurs :
+à 50 % de tricheurs, à 30 robots, il devrait en rester la moitié environ.
+
+**À 100 % de tricheurs, les deux lois doivent donner exactement les mêmes
+chiffres que l'absence de loi**, puisque plus personne ne la respecte. C'est ce
+qui me servira de vérification que mon code fait bien ce que je crois.
+
+### Modification 2 : la taille de la grille
+
+#### Comment je vais m'y prendre
+
+Je fais varier la taille de la grille en gardant la même densité : 30 % des
+cases occupées, là encore la zone où les sens uniques étaient les meilleurs.
+Je prends seulement des tailles paires, puisque le serpent et les sens uniques
+en ont besoin : 4, 6, 8, 10, 14 et 20, soit de 5 à 120 robots. Je compare les
+quatre règles.
+
+Comme les trajets sont plus longs sur une grande grille, comparer le nombre de
+destinations atteintes d'une taille à l'autre n'aurait pas beaucoup de sens.
+Je regarderai donc surtout le **détour** (pas faits divisés par le plus court
+chemin), qui ne dépend pas de la longueur des trajets, et le nombre de
+destinations atteintes par robot.
+
+#### Ce que je pense qu'il va se passer (écrit avant de coder)
+
+**Le détour du serpent devrait grandir avec la taille.** Un trajet de serpent
+coûte environ la moitié du circuit, donc la moitié du nombre de cases : quand
+je double le côté de la grille, il y a quatre fois plus de cases, et le trajet
+de serpent devient quatre fois plus long. Un plus court chemin, lui, ne devient
+que deux fois plus long. Le détour devrait donc doubler quand le côté double :
+environ 3 pour une grille de 4, 7 ou 8 pour une grille de 10 (ce que j'ai déjà
+mesuré), et environ 15 pour une grille de 20. Plus la grille est grande, plus
+le serpent devient absurde.
+
+**Le détour sans loi devrait rester à peu près le même, quelle que soit la
+taille.** À densité égale, un robot croise à peu près autant d'autres robots par
+pas, que la grille soit petite ou grande. Je m'attends quand même à ce que les
+toutes petites grilles soient pires : sur une grille de 4, avec 5 robots, il n'y
+a presque pas de place pour faire un pas de côté, et les bords gênent beaucoup.
+
+**Le surcoût des sens uniques devrait diminuer avec la taille.** Le détour imposé
+par un sens unique, c'est au pire un tour de pâté de maisons, quelques pas en
+plus, quelle que soit la taille de la grille. Sur une grande grille, où les
+trajets sont longs, ces quelques pas pèsent de moins en moins. Sur une petite
+grille de 4, au contraire, ils pourraient coûter cher, au point que les sens
+uniques fassent moins bien que l'absence de loi.
+
+**En résumé, je parie que plus la grille est grande, plus l'écart se creuse en
+faveur des sens uniques, et plus le serpent est disqualifié.** Si c'est vrai, la
+conclusion de l'étape 1 (« le serpent vaut son coût quand la grille est à moitié
+pleine ») ne serait vraie que pour les petites grilles.
