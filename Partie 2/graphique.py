@@ -37,10 +37,11 @@ def ecrire_courbes(abscisses, series, chemin, titre, axe_x, axe_y):
     plus_grand = max(v for valeurs in series.values() for v in valeurs if v is not None) or 1
     pas_y = graduation(plus_grand)
     max_y = pas_y * (int(plus_grand / pas_y) + 1)
-    max_x = max(abscisses)
+    min_x, max_x = min(abscisses), max(abscisses)
 
     def x(v):
-        return marge_g + zone_l * v / max_x
+        # L'axe horizontal commence à la première abscisse
+        return marge_g + zone_l * (v - min_x) / (max_x - min_x)
 
     def y(v):
         return marge_h + zone_h * (1 - v / max_y)

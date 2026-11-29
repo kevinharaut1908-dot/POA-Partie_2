@@ -10,6 +10,7 @@
     python3 main.py --balayage --etape 2      # les 4 règles, de 2 à 100 robots
     python3 main.py --seed 67 --pas 1000 --loi serpent --robots 70 --tricheurs 0.1   # 10 % de tricheurs
     python3 main.py --experience tricheurs    # étape 3 : de 0 à 100 % de tricheurs
+    python3 main.py --experience taille       # étape 3 : grilles de 4 à 20, 30 % de cases occupées
 """
 
 import argparse
@@ -145,6 +146,40 @@ def experience_tricheurs(args):
     print("(pas/trajet : tous les robots ; honnêtes et tricheurs : chaque groupe séparément)")
 
 
+def experience_taille(args):
+    # Étape 3 : la taille de la grille varie (tailles paires), toujours la même part de cases occupées, 4 règles, 5 graines
+    graines = range(args.seed, args.seed + 5)
+    tailles = [4, 6, 8, 10, 14, 20]
+    densite = args.densite
+    regles = {"sans loi": lambda n: proposer_sans_loi, "serpent": loi_serpent,
+              "sens uniques": lambda n: loi_par_mouvements(n, mouvements_sens_uniques(n)),
+              "lignes à sens unique": lambda n: loi_par_mouvements(n, mouvements_lignes(n))}
+    detours = {nom: [] for nom in regles}
+
+    print(f"Taille — {densite:.0%} des cases occupées, {args.pas} pas, moyenne sur les graines {graines[0]} à {graines[-1]}\n")
+    print(f"{'loi':20} {'grille':>7} {'robots':>6} {'conflits':>9} {'dest./robot':>12} "
+          f"{'pas/trajet':>11} {'plus court':>11} {'détour':>7}")
+    for nom, faire_regle in regles.items():
+        for n in tailles:
+            nb_robots = round(densite * n * n)
+            mesures = [simuler(Grille(n, nb_robots, random.Random(g)), faire_regle(n), args.pas) for g in graines]
+            m = moyenne_graines(mesures)
+            trajets = sum(x["destinations"] for x in mesures)
+            distance = sum(x["distance"] for x in mesures)
+            plus_court = distance / trajets if trajets >= 5 else None
+            detour = m["pas_moyen"] / plus_court if plus_court else None
+            detours[nom].append(detour)
+            print(f"{nom:20} {f'{n} x {n}':>7} {nb_robots:>6} {m['conflits']:>9.0f} {m['destinations'] / nb_robots:>12.1f} "
+                  f"{texte(m['pas_moyen'], '.1f'):>11} {texte(plus_court, '.1f'):>11} {texte(detour, '.2f'):>7}")
+        print()
+
+    fichier = f"captures/etape3_taille_{round(densite * 100)}.svg"
+    ecrire_courbes(tailles, detours, fichier,
+                   f"Détour selon la taille de la grille ({densite:.0%} des cases occupées)",
+                   "côté de la grille", "détour (pas faits / plus court chemin)")
+    print(f"Graphique : {fichier}")
+
+
 def decrire_conflit(conflit):
     # Une ligne qui dit quels robots sont en conflit et qui est passé
     robots, case, gagnant = conflit
@@ -194,7 +229,9 @@ def main():
                         help="vérifie que chaque loi est utile pour plusieurs tailles de grille")
     parser.add_argument("--tricheurs", type=float, default=0, metavar="PART",
                         help="part des robots qui ignorent la loi (entre 0 et 1)")
-    parser.add_argument("--experience", choices=["tricheurs"],
+    parser.add_argument("--densite", type=float, default=0.3,
+                        help="pour --experience taille : part des cases occupées (entre 0 et 1)")
+    parser.add_argument("--experience", choices=["tricheurs", "taille"],
                         help="lance une expérience de l'étape 3")
     parser.add_argument("--loi", choices=["aucune", "serpent", "sens-uniques", "lignes"], default="aucune",
                         help="loi sociale imposée aux robots")
@@ -207,6 +244,11 @@ def main():
     if args.experience == "tricheurs":
         args.pas = args.pas or 1000
         experience_tricheurs(args)
+        return
+
+    if args.experience == "taille":
+        args.pas = args.pas or 1000
+        experience_taille(args)
         return
 
     if args.balayage:
