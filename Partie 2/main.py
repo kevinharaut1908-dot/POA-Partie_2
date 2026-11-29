@@ -4,6 +4,7 @@
     python3 main.py --seed 67 --afficher 5    # la grille après chacun des 5 premiers pas
     python3 main.py --seed 67 --afficher 50 --strict   # plus court chemin seul : l'interblocage
     python3 main.py --seed 67 --pas 1000      # les mesures sur 1000 pas
+    python3 main.py --seed 67 --pas 1000 --loi serpent   # les mesures avec la loi du serpent
 """
 
 import argparse
@@ -11,6 +12,16 @@ import random
 
 from grille import Grille
 from simulation import un_pas, simuler, proposer_sans_loi, proposer_plus_court
+from lois import loi_serpent
+
+
+def choisir_regle(args):
+    # Renvoie la règle de déplacement demandée et son nom pour l'affichage
+    if args.loi == "serpent":
+        return loi_serpent(args.n), "loi du serpent"
+    if args.strict:
+        return proposer_plus_court, "plus court chemin seul (--strict)"
+    return proposer_sans_loi, "sans loi"
 
 
 def decrire_conflit(conflit):
@@ -22,10 +33,9 @@ def decrire_conflit(conflit):
     return f"  conflit : {numeros} visent {case}, {gagnant.numero} passe"
 
 
-def afficher_mesures(args, m):
+def afficher_mesures(args, nom, m):
     # Affiche les mesures d'une simulation complète
-    regle = "plus court chemin seul (--strict)" if args.strict else "sans loi"
-    print(f"{regle} — grille {args.n} x {args.n}, {args.robots} robots, {args.pas} pas, graine {args.seed}\n")
+    print(f"{nom} — grille {args.n} x {args.n}, {args.robots} robots, {args.pas} pas, graine {args.seed}\n")
     print(f"Conflits                : {m['conflits']}")
     print(f"Blocages                : {m['blocages']}")
     print(f"Destinations atteintes  : {m['destinations']}")
@@ -45,17 +55,19 @@ def main():
                         help="plus court chemin seul, sans pas de côté (mène à l'interblocage)")
     parser.add_argument("--pas", type=int, default=0, metavar="N",
                         help="fait tourner N pas et affiche les mesures")
+    parser.add_argument("--loi", choices=["aucune", "serpent"], default="aucune",
+                        help="loi sociale imposée aux robots")
     args = parser.parse_args()
 
     rng = random.Random(args.seed)
     grille = Grille(args.n, args.robots, rng)
-    proposer = proposer_plus_court if args.strict else proposer_sans_loi
+    proposer, nom = choisir_regle(args)
 
     if args.pas > 0:
-        afficher_mesures(args, simuler(grille, proposer, args.pas))
+        afficher_mesures(args, nom, simuler(grille, proposer, args.pas))
         return
 
-    print(f"Grille {args.n} x {args.n}, {args.robots} robots, graine {args.seed}\n")
+    print(f"Grille {args.n} x {args.n}, {args.robots} robots, graine {args.seed}, {nom}\n")
     print("Départ")
     print(grille.afficher())
     print()

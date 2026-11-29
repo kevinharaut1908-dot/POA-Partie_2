@@ -340,3 +340,96 @@ plus court chemin moyen tombe à 5,3 : ce sont surtout les petits trajets qui
 arrivent à se terminer. La leçon que j'en tire : le pas moyen par trajet ne se
 lit jamais seul, il faut toujours le regarder à côté du nombre de destinations
 atteintes.
+
+#### 4. La loi du serpent — commit `feat: loi du serpent`
+
+**Ce qu'elle interdit.** Tout, sauf une chose : avancer sur la case suivante
+d'un serpent qui passe une fois par chaque case de la grille et se referme sur
+lui-même. Un robot n'a jamais le droit d'attendre, de couper ou de faire
+demi-tour.
+
+**D'où elle vient.** Du cours 5 (diapositive 51), qui la reprend de Shoham et
+Tennenholtz.
+
+**Ce qu'elle devrait faire gagner et coûter.** Comme tous les robots avancent
+ensemble d'une case le long du même circuit, c'est tout le convoi qui tourne
+d'un cran à chaque pas : personne ne peut jamais viser la case d'un autre qui
+reste sur place, ni lui faire face. Donc zéro conflit, quel que soit le nombre de
+robots, et chacun finit forcément par passer sur sa destination. Le prix, c'est
+qu'un robot ne peut plus couper : s'il veut aller sur la case juste derrière
+lui, il doit faire tout le tour. Comme les destinations sont tirées au hasard,
+je m'attends en moyenne à la moitié du circuit, soit environ 50 pas par trajet
+sur ma grille de 100 cases, contre 6 ou 7 pour un plus court chemin.
+
+**Construire le serpent.** J'ai tracé le circuit comme on écrirait une page en
+zigzag : la première ligne de gauche à droite, puis toutes les lignes suivantes
+en allant et venant sur les colonnes 1 à 9, et je garde la colonne 0 comme voie
+de retour, qu'on remonte jusqu'au départ. Chaque flèche indique la seule
+direction autorisée sur cette case :
+
+```
+→ → → → → → → → → ↓
+↑ ↓ ← ← ← ← ← ← ← ←
+↑ → → → → → → → → ↓
+↑ ↓ ← ← ← ← ← ← ← ←
+↑ → → → → → → → → ↓
+↑ ↓ ← ← ← ← ← ← ← ←
+↑ → → → → → → → → ↓
+↑ ↓ ← ← ← ← ← ← ← ←
+↑ → → → → → → → → ↓
+↑ ← ← ← ← ← ← ← ← ←
+```
+
+Pour que la boucle se referme, la dernière ligne doit finir du côté de la
+colonne 0, donc il faut un nombre pair de lignes. C'est la raison pour laquelle
+j'ai choisi une grille de 10 et pas de 9. En cherchant si c'était juste une
+limite de ma construction, j'ai compris que c'est plus profond : si on colorie
+la grille comme un damier, chaque pas change de couleur, donc un circuit fermé
+alterne noir, blanc, noir, blanc… et doit contenir autant de cases noires que de
+blanches. Sur une grille 9 × 9, il y a 81 cases, un nombre impair : impossible.
+Le programme refuse donc proprement une grille impaire. J'ai aussi vérifié, pour
+plusieurs tailles, que le serpent passe exactement une fois par chaque case et
+qu'il n'avance jamais de plus d'une case à la fois.
+
+**Le résultat.**
+
+```
+python3 main.py --seed 67 --pas 1000 --loi serpent
+```
+
+```
+loi du serpent — grille 10 x 10, 10 robots, 1000 pas, graine 67
+
+Conflits                : 0
+Blocages                : 0
+Destinations atteintes  : 188
+Pas moyen par trajet    : 51.6
+Plus court chemin moyen : 7.0
+Détour                  : 7.38  (pas faits / plus court chemin)
+```
+
+Zéro conflit, zéro blocage, comme promis. Mais avec 10 robots, c'est une
+catastrophe : 188 destinations atteintes contre 1106 sans loi, et des trajets
+sept fois plus longs que nécessaire. 51,6 pas par trajet, c'est quasiment les
+50 que j'avais prévus.
+
+Puis j'ai rempli la grille :
+
+| Robots | Sans loi : destinations | Serpent : destinations | Sans loi : pas par trajet | Serpent : pas par trajet |
+|---|---|---|---|---|
+| 10 | 1106 | 188 | 9,0 | 51,6 |
+| 30 | 1485 | 598 | 19,7 | 48,2 |
+| 50 | 828 | 971 | 57,2 | 49,7 |
+| 70 | 411 | 1378 | 138,0 | 49,1 |
+| 90 | 110 | 1750 | 291,5 | 49,6 |
+| 100 | — | 1970 | — | 49,0 |
+
+C'est le tableau le plus intéressant depuis le début. Avec le serpent, le
+nombre de pas par trajet ne bouge pas : autour de 50, qu'il y ait 10 robots ou
+une grille complètement pleine. Les destinations atteintes augmentent donc
+simplement avec le nombre de robots, sans jamais saturer : même avec 100 robots
+sur 100 cases, où plus personne ne pourrait bouger sans loi, le convoi continue
+de tourner. Sans loi, c'est l'inverse : rapide quand la grille est vide,
+paralysé quand elle est pleine. Les deux courbes se croisent quelque part
+entre 30 et 50 robots. Je vais mesurer ça plus finement au prochain pas pour
+répondre à la question du sujet.
