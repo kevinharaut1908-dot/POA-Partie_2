@@ -297,6 +297,8 @@ qu'il faudrait si le robot était seul : un tiers de temps perdu en conflits,
 en attentes et en pas de côté. Ce n'est pas énorme, mais ce n'est pas rien non
 plus.
 
+![Les mesures sans loi](captures/etape1_mesures_sans_loi.png)
+
 Par curiosité, j'ai lancé la même chose en remplissant la grille petit à petit
 (`--robots 30`, `50`, `70`, `90`) :
 
@@ -408,6 +410,8 @@ Plus court chemin moyen : 7.0
 Détour                  : 7.38  (pas faits / plus court chemin)
 ```
 
+![Les mesures avec le serpent](captures/etape1_mesures_serpent.png)
+
 Zéro conflit, zéro blocage, comme promis. Mais avec 10 robots, c'est une
 catastrophe : 188 destinations atteintes contre 1106 sans loi, et des trajets
 sept fois plus longs que nécessaire. 51,6 pas par trajet, c'est quasiment les
@@ -433,3 +437,150 @@ de tourner. Sans loi, c'est l'inverse : rapide quand la grille est vide,
 paralysé quand elle est pleine. Les deux courbes se croisent quelque part
 entre 30 et 50 robots. Je vais mesurer ça plus finement au prochain pas pour
 répondre à la question du sujet.
+
+#### 5. Remplir la grille petit à petit — commit `feat: balayage du nombre de robots et graphiques`
+
+Pour répondre à la question de l'étape 1, je ne pouvais pas me contenter de cinq
+lignes de tableau avec une seule graine. J'ai écrit une option qui fait tourner
+les deux règles (sans loi et serpent) pour 2, 5, 10, 20… jusqu'à 100 robots,
+chaque fois avec cinq graines différentes (67 à 71), et qui fait la moyenne.
+Elle dessine aussi deux graphiques.
+
+```
+python3 main.py --balayage
+```
+
+```
+Balayage — grille 10 x 10, 1000 pas, moyenne sur les graines 67 à 71
+
+loi        robots  conflits  destinations  pas/trajet  détour
+sans loi        2         9         288.6         6.9    1.02
+sans loi        5       140         654.0         7.6    1.12
+sans loi       10       631        1127.4         8.8    1.32
+sans loi       20      2378        1564.4        12.6    1.90
+sans loi       30      4674        1511.4        19.5    2.94
+sans loi       40      7057        1172.4        32.8    4.95
+sans loi       50      9061         893.4        52.4    7.90
+sans loi       60     10614         626.2        84.9   12.96
+sans loi       70     11563         413.0       135.6   21.00
+sans loi       80     11724         259.2       212.3   32.70
+sans loi       90      8141          99.6       340.8   60.98
+sans loi      100        29           0.2           —       —
+
+serpent         2         0          39.0        50.1    7.55
+serpent         5         0         100.8        48.4    7.49
+serpent        10         0         196.6        49.2    7.30
+serpent        20         0         391.8        49.3    7.27
+serpent        30         0         595.2        48.7    7.25
+serpent        40         0         786.6        49.0    7.36
+serpent        50         0         978.8        49.3    7.37
+serpent        60         0        1196.8        48.5    7.31
+serpent        70         0        1384.4        48.9    7.41
+serpent        80         0        1588.4        48.7    7.38
+serpent        90         0        1772.8        49.1    7.42
+serpent       100         0        1968.4        49.1    7.37
+```
+
+![Destinations atteintes selon le nombre de robots](captures/etape1_destinations.svg)
+
+![Pas moyen par trajet selon le nombre de robots](captures/etape1_pas_par_trajet.svg)
+
+**Une petite impasse en route.** Dans le premier tableau, la ligne « sans loi,
+100 robots » affichait un pas moyen de 0,2. Ça n'a aucun sens : un trajet ne
+peut pas durer moins d'un pas. En fait, sur la grille pleine, presque aucun
+robot ne termine de trajet (de temps en temps, quatre robots en carré arrivent
+à tourner ensemble d'un cran), et je faisais la moyenne de graines où il n'y
+avait aucun trajet, comptées comme zéro. J'ai corrigé de deux façons : le pas
+moyen est maintenant calculé sur tous les trajets terminés des cinq graines
+réunis, et en dessous de cinq trajets terminés, je n'affiche pas de moyenne du
+tout (un tiret), parce qu'une moyenne sur un ou deux trajets chanceux ne veut
+rien dire.
+
+Les deux graphiques racontent la même histoire que le tableau, mais d'un coup
+d'œil. Le serpent est une ligne droite : chaque robot ajouté apporte à peu près
+vingt livraisons de plus, parce qu'un trajet prend toujours une cinquantaine de
+pas. Sans loi, la courbe monte très vite, plafonne vers 20 ou 30 robots, puis
+s'écroule. Les deux se croisent juste avant 50 robots, c'est-à-dire quand la
+grille est à moitié pleine.
+
+---
+
+## La question de l'étape 1 : combien coûte la garantie du serpent ?
+
+**Ce que coûte la garantie.** Le serpent ne coûte rien en conflits, il les
+supprime tous. Il coûte en temps : un trajet prend en moyenne 49 pas, quelle
+que soit la foule, alors qu'un robot seul en mettrait 6 ou 7. Autrement dit,
+chaque robot fait environ **7 fois plus de chemin** que nécessaire. Ce chiffre
+n'est pas un hasard : un robot qui suit le serpent doit parcourir en moyenne la
+moitié du circuit pour tomber sur une destination tirée au hasard, soit à peu
+près n²/2 = 50 cases sur ma grille. C'est ce que le cours annonçait avec son
+« jusqu'à n² déplacements ».
+
+**Comment ce coût évolue avec le nombre de robots.** C'est là que c'est
+intéressant : pour le serpent, il n'évolue pas du tout. Le coût par trajet est
+le même avec 2 robots qu'avec 100. Ce qui change, c'est ce à quoi on le
+compare. Sans loi, le temps de trajet grimpe avec la foule : 7 pas à 2 robots,
+20 à 30 robots, plus de 50 à 50 robots, et des centaines au-delà. Donc le prix
+*relatif* de la garantie fond quand la grille se remplit :
+
+- avec peu de robots, la garantie est hors de prix : à 10 robots, on livre
+  presque six fois moins (197 contre 1127) ;
+- vers 45 à 50 robots (la moitié de la grille), les deux se valent ;
+- au-delà, la garantie n'a plus de prix du tout, elle est même rentable : à 90
+  robots, le serpent livre 18 fois plus que l'absence de loi, qui est en train
+  de s'étouffer dans ses propres embouteillages.
+
+**Il manque quelque chose à cette comparaison.** Jusqu'ici, dans ma
+simulation, un conflit ne coûte qu'un pas d'attente. C'est le choix que j'ai
+fait dans le protocole, mais dans la réalité, un conflit raté peut être une
+vraie collision : un robot abîmé, un colis par terre, une chaîne arrêtée. Et
+surtout, sans loi, il n'y a **aucune garantie**. Pour m'en convaincre, j'avais
+mis de côté une petite expérience faite plus tôt : j'ai rejoué 10 000 fois le
+face-à-face entre les robots 9 et 7, seuls sur la grille. À chaque tentative,
+ils ont une chance sur deux de se croiser :
+
+| Ils se sont croisés en… | Part des essais (cumulée) |
+|---|---|
+| 4 pas ou moins | 50 % |
+| 7 pas ou moins | 75 % |
+| 10 pas ou moins | 87 % |
+| le pire cas observé | 41 pas |
+
+En moyenne, ça leur coûte deux conflits. Ils finissent presque toujours par
+passer, mais personne ne peut dire en combien de temps. Le serpent, lui, peut le
+dire à l'avance : jamais plus d'un tour de circuit.
+
+**Mon critère.** Je propose de décider avec une seule question : *combien vaut
+un conflit, mesuré en livraisons ?* Appelons ce prix C. Sans loi, on livre plus,
+mais on paie chaque conflit. La loi vaut son coût dès que
+
+> destinations avec la loi ≥ destinations sans loi − C × conflits sans loi
+
+Pour chaque nombre de robots, je peux calculer le prix de bascule, celui à
+partir duquel le serpent devient le meilleur choix :
+
+| Robots | Livraisons perdues avec le serpent | Conflits sans loi | Prix de bascule d'un conflit |
+|---|---|---|---|
+| 2 | 250 | 9 | 28 livraisons |
+| 5 | 553 | 140 | 4 livraisons |
+| 10 | 931 | 631 | 1,5 livraison |
+| 20 | 1173 | 2378 | 0,5 livraison |
+| 30 | 916 | 4674 | 0,2 livraison |
+| 40 | 386 | 7057 | 0,05 livraison |
+| 50 et plus | aucune | — | toujours rentable |
+
+Je trouve ce critère honnête parce qu'il oblige à dire tout haut ce qu'on pense
+d'un conflit. Si un conflit n'est qu'une seconde d'attente (C proche de zéro),
+on ne prend le serpent que quand la grille est à moitié pleine. Si un conflit
+peut être une collision, même rare, et qu'on l'estime à plus d'une livraison et
+demie, le serpent est déjà rentable à 10 robots. Et pour des robots qui ne
+doivent jamais se toucher, comme dans un entrepôt avec des humains autour, C est
+pratiquement infini : la garantie vaut son prix quel que soit le nombre de
+robots.
+
+Ce qui me frappe, c'est que le serpent est une loi très prudente mais très
+bête : il fait faire le grand tour à tout le monde, même au robot qui veut aller
+sur la case juste à côté. Le cours le dit lui-même : « Mieux : superposer un
+réseau de routes ». C'est exactement ce que je vais chercher à l'étape 2 : des
+lois qui gardent une bonne partie de la garantie, sans faire payer n²/2 pas à
+chaque trajet.

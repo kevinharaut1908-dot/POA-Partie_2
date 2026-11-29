@@ -109,6 +109,7 @@ def simuler(grille, proposer, nb_pas):
         blocages += b
         trajets += t
 
+    # Les moyennes valent None quand aucun trajet n'est terminé (elles n'ont alors pas de sens)
     total_pas = sum(pas for pas, _ in trajets)
     total_distance = sum(d for _, d in trajets)
     n = len(trajets)
@@ -116,7 +117,9 @@ def simuler(grille, proposer, nb_pas):
         "conflits": conflits,
         "blocages": blocages,
         "destinations": n,
-        "pas_moyen": total_pas / n if n else 0,
-        "distance_moyenne": total_distance / n if n else 0,
-        "detour": total_pas / total_distance if total_distance else 0,
+        "pas": total_pas,
+        "distance": total_distance,
+        "pas_moyen": total_pas / n if n else None,
+        "distance_moyenne": total_distance / n if n else None,
+        "detour": total_pas / total_distance if total_distance else None,
     }
